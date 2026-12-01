@@ -7,9 +7,9 @@
 // Settings: ~/Library/Application Support/IMEIndicator/config.json (created on first run)
 //           Menu bar icon -> "設定を再読み込み" applies changes without restarting.
 
-import Cocoa
-import Carbon
 import ApplicationServices
+import Carbon
+import Cocoa
 
 // MARK: - Config
 
@@ -28,22 +28,22 @@ struct Config: Codable {
     var hideAfterSeconds: Double = 3
     var offsetX: Double = 2
     var offsetY: Double = 2
-    // Show the badge only while a text input field has the focus.
+    /// Show the badge only while a text input field has the focus.
     var hideWhenNotTextInput: Bool = true
-    // When the app cannot tell whether the focus is a text field (no Accessibility
-    // permission, some Chrome/Electron pages ...): true = show, false = hide.
+    /// When the app cannot tell whether the focus is a text field (no Accessibility
+    /// permission, some Chrome/Electron pages ...): true = show, false = hide.
     var showWhenUnknown: Bool = true
-    // Ask Chrome / Electron apps to expose their accessibility tree, so that text
-    // fields inside web pages can be recognized.
+    /// Ask Chrome / Electron apps to expose their accessibility tree, so that text
+    /// fields inside web pages can be recognized.
     var enableWebAccessibility: Bool = true
-    // How often the input source, the focused field and the caret position are checked
-    // (seconds, clamped to 0.02 ... 2.0). Larger = lighter on CPU/battery, but the badge reacts later.
+    /// How often the input source, the focused field and the caret position are checked
+    /// (seconds, clamped to 0.02 ... 2.0). Larger = lighter on CPU/battery, but the badge reacts later.
     var updateIntervalSeconds: Double = 0.05
-    // Write a trace of show/hide decisions to debug.log (next to config.json) for troubleshooting.
+    /// Write a trace of show/hide decisions to debug.log (next to config.json) for troubleshooting.
     var debugLog: Bool = false
-    // Input source IDs containing any of these words are treated as "あ" ...
+    /// Input source IDs containing any of these words are treated as "あ" ...
     var kanaKeywords: [String] = ["japanese", "kotoeri", "hiragana", "katakana", "kana", "mozc", "atok"]
-    // ... unless they also contain one of these (checked first).
+    /// ... unless they also contain one of these (checked first).
     var alphaKeywords: [String] = ["roman", "eisu", "alphanumeric", "keylayout"]
 
     init() {}
@@ -112,7 +112,8 @@ func parseColor(_ hex: String, fallback: NSColor) -> NSColor {
         calibratedRed: CGFloat((v >> 16) & 0xFF) / 255,
         green: CGFloat((v >> 8) & 0xFF) / 255,
         blue: CGFloat(v & 0xFF) / 255,
-        alpha: 1)
+        alpha: 1
+    )
 }
 
 // MARK: - Input source
@@ -138,9 +139,9 @@ func isKanaMode(_ cfg: Config) -> Bool {
 // MARK: - Focus / caret
 
 enum TextFocus {
-    case yes        // a text input field has the focus
-    case no         // something else has the focus (or nothing)
-    case unknown    // cannot tell (no permission, app does not expose accessibility)
+    case yes // a text input field has the focus
+    case no // something else has the focus (or nothing)
+    case unknown // cannot tell (no permission, app does not expose accessibility)
 }
 
 struct FocusInfo {
@@ -231,7 +232,8 @@ final class FocusInspector {
 
         var roleRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef) == .success,
-              let role = roleRef as? String else {
+              let role = roleRef as? String
+        else {
             return FocusInfo(state: .unknown, element: element)
         }
 
@@ -247,7 +249,8 @@ final class FocusInspector {
         // 3. Editable web content (contenteditable).
         var editRef: CFTypeRef?
         if AXUIElementCopyAttributeValue(element, "AXEditable" as CFString, &editRef) == .success,
-           let editable = editRef as? Bool, editable {
+           let editable = editRef as? Bool, editable
+        {
             return FocusInfo(state: .yes, element: element)
         }
 
@@ -275,7 +278,7 @@ final class FocusInspector {
             "    role: \(value(kAXRoleAttribute))",
             "    subrole: \(value(kAXSubroleAttribute))",
             "    selectedTextRange: \(value(kAXSelectedTextRangeAttribute))",
-            "    AXEditable: \(value("AXEditable"))"
+            "    AXEditable: \(value("AXEditable"))",
         ]
     }
 
@@ -332,8 +335,9 @@ func caretRect(of element: AXUIElement?) -> CGRect? {
 
     var boundsRef: CFTypeRef?
     guard AXUIElementCopyParameterizedAttributeValue(
-            element, kAXBoundsForRangeParameterizedAttribute as CFString, range, &boundsRef) == .success,
-          let b = boundsRef else { return nil }
+        element, kAXBoundsForRangeParameterizedAttribute as CFString, range, &boundsRef
+    ) == .success,
+        let b = boundsRef else { return nil }
 
     var rect = CGRect.zero
     guard AXValueGetValue(b as! AXValue, .cgRect, &rect) else { return nil }
@@ -366,7 +370,7 @@ final class BadgeView: NSView {
     var font = NSFont.boldSystemFont(ofSize: 13)
     var radius: CGFloat = 4
 
-    override func draw(_ dirtyRect: NSRect) {
+    override func draw(_: NSRect) {
         let path = NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius)
         background.setFill()
         path.fill()
@@ -399,18 +403,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var lastY = CGFloat.nan
     var lastActivity = Date()
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
+    func applicationDidFinishLaunching(_: Notification) {
         // Ask for Accessibility permission (needed to find the caret and the focused field).
         let opts = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(opts)
 
         // Start each run with a fresh debug log.
         try? FileManager.default.removeItem(
-            at: configURL().deletingLastPathComponent().appendingPathComponent("debug.log"))
+            at: configURL().deletingLastPathComponent().appendingPathComponent("debug.log")
+        )
 
         setupPanel()
         setupStatusItem()
-        applyConfig()   // also starts the update timer
+        applyConfig() // also starts the update timer
     }
 
     /// (Re)starts the timer that drives tick(), using the configured interval.
@@ -454,7 +459,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(NSMenuItem(title: "診断情報を取得（5秒後）", action: #selector(runDiagnostics), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "終了", action: #selector(quit), keyEquivalent: "q"))
-        for item in menu.items { item.target = self }
+        for item in menu.items {
+            item.target = self
+        }
         updateAXStatus()
         statusItem.menu = menu
     }
@@ -468,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         badge.radius = CGFloat(config.cornerRadius)
         panel.setContentSize(NSSize(width: config.width, height: config.height))
         panel.alphaValue = CGFloat(max(0.1, min(1.0, config.opacity)))
-        lastState = -1   // force redraw
+        lastState = -1 // force redraw
         lastActivity = Date()
         restartTimer()
     }
@@ -502,7 +509,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
+    func menuNeedsUpdate(_: NSMenu) {
         updateAXStatus()
     }
 
@@ -630,7 +637,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Activity = input source change, app change, or caret/pointer movement.
         if state != lastState || pid != lastPID ||
-            lastX.isNaN || abs(origin.x - lastX) > 3 || abs(origin.y - lastY) > 3 {
+            lastX.isNaN || abs(origin.x - lastX) > 3 || abs(origin.y - lastY) > 3
+        {
             lastActivity = Date()
         }
         lastState = state
@@ -638,8 +646,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastX = origin.x
         lastY = origin.y
 
-        if config.hideAfterSeconds > 0 &&
-            Date().timeIntervalSince(lastActivity) > config.hideAfterSeconds {
+        if config.hideAfterSeconds > 0,
+           Date().timeIntervalSince(lastActivity) > config.hideAfterSeconds
+        {
             debugLog("hide-timeout pid=\(pid)", "")
             if panel.isVisible { panel.orderOut(nil) }
             return
